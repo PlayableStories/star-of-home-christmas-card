@@ -52,6 +52,7 @@ const hsGame = (() => {
   // lines: the constellation. warm: the solid version seen inside the room.
   // move(el, t): the small gesture, t runs 0 to 1. el(name) finds data-p="name".
   const dot = (x, y) => `<use href="#hs-dot" x="${x}" y="${y}"/>`;
+  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   const swell = t => Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
 
   const OX_BODY = "M66 66 C74 50 88 42 104 44 C128 50 150 50 170 56 C184 60 188 74 186 92 C184 106 180 112 179 122 L178 156 L164 156 L161 124 C146 132 126 132 112 126 L110 156 L96 156 L92 122 C80 118 72 110 68 98";
@@ -60,6 +61,18 @@ const hsGame = (() => {
   const POT = "M58 100 C58 76 76 70 100 70 C124 70 142 76 142 100 C146 136 126 152 100 152 C74 152 54 136 58 100Z";
   const POT_SPOUT = "M57 126 C32 124 36 96 16 82 L27 74 C46 82 46 98 58 102";
   const POT_HANDLE = "M141 90 C182 72 190 130 139 134";
+  const DOG = "M80 34 C70 36 66 44 62 52 C54 54 46 56 44 62 C44 70 52 74 62 74 C70 74 74 76 76 84 C74 96 72 106 74 118 L70 156 L90 156 L94 126 C100 132 104 142 104 156 L148 156 C158 148 154 120 140 104 C126 90 116 82 114 66 C112 46 100 32 80 34Z";
+  const CAT_HEAD = "M34 118 L35 90 L52 102 C60 99 70 99 78 102 L93 92 L95 118 C96 138 80 146 64 146 C46 146 34 136 34 118Z";
+  const PETALS = [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 -10 C-17 -18 -15 -40 0 -46 C15 -40 17 -18 0 -10Z"/>`).join("");
+  const MAN = "M46 22 A16 16 0 1 1 45.9 22Z M46 60 C58 60 64 68 65 80 L64 118 L60 158 L49 158 L46 122 L43 158 L32 158 L28 118 L27 80 C28 68 34 60 46 60Z";
+  const WOMAN = "M154 28 A16 16 0 1 1 153.9 28Z M154 65 C164 65 169 72 171 82 L184 140 L166 140 L165 158 L143 158 L142 140 L124 140 L137 82 C139 72 144 65 154 65Z";
+  const CHILD = "M100 72 A12 12 0 1 1 99.9 72Z M100 100 C107 100 110 104 111 110 L114 142 L108 142 L107 158 L93 158 L92 142 L86 142 L89 110 C90 104 93 100 100 100Z";
+  const CLOCK = "M100 36 A56 56 0 1 1 99.9 36Z";
+  const FEATHER = "M68 122 C58 88 82 40 150 18 C156 60 140 106 92 126 C84 129 74 128 68 122Z";
+  const BIRD = "M26 84 L47 75 C50 60 66 54 80 60 C100 68 128 86 150 106 L188 120 L150 128 C130 146 96 148 74 132 C56 120 48 106 48 92Z";
+  const WING = "M82 92 C94 60 122 32 150 22 C150 58 142 92 124 112 C106 114 86 108 82 92Z";
+  const WING_SHUT = "rotate(66 88 96) translate(88 96) scale(.88 .75) translate(-88 -96)";
+  const LEAF = "M100 16 C146 46 156 98 106 138 C48 108 52 48 100 16Z";
   const pageCurve = (k, lift) => {
     const x = 100 + 80 * k, y = 64 - lift;
     return `M100 74 C${100 + 22 * k} ${58 - lift} ${100 + 56 * k} ${56 - lift} ${x} ${y} L${x} ${y + 72} C${100 + 56 * k} ${128 - lift} ${100 + 22 * k} ${130 - lift * .5} 100 146`;
@@ -67,7 +80,7 @@ const hsGame = (() => {
 
   const OBJECTS = [
     {
-      id: "ox", name: "An ox", group: "company", shape: "wide", room: "floor",
+      id: "ox", name: "An ox", room: "floor", shape: "wide",
       stars: [[26, 30], [104, 44], [186, 76], [103, 156]],
       lines: `<path d="${OX_BODY}"/><path d="M186 76 C196 92 194 106 191 120 M191 120 l-4 10 M191 120 l4 9"/>
         <path d="M122 128 L123 150 M150 130 L150 150" opacity=".5"/>
@@ -89,7 +102,7 @@ const hsGame = (() => {
       }
     },
     {
-      id: "teapot", name: "A teapot", group: "warmth", shape: "compact", room: "shelfLeft",
+      id: "teapot", name: "A teapot", room: "shelfLeft", shape: "wide",
       stars: [[100, 54], [20, 78], [172, 104], [100, 152]],
       lines: `<path d="${POT}"/><path d="M68 77 C74 58 126 58 132 77"/><path d="${POT_SPOUT}"/><path d="${POT_HANDLE}"/>
         <path d="M80 151 L77 160 L123 160 L120 151"/>
@@ -105,7 +118,7 @@ const hsGame = (() => {
       }
     },
     {
-      id: "book", name: "An open book", group: "time", shape: "wide", room: "shelfRight",
+      id: "book", name: "An open book", room: "shelfRight", shape: "wide",
       stars: [[20, 64], [180, 64], [180, 136], [20, 136]],
       lines: `<path d="${pageCurve(-1, 0)}"/><path d="${pageCurve(1, 0)}"/><path d="M100 74 L100 146"/>
         <path d="M14 72 L14 146 C46 138 82 140 100 154 C118 140 154 138 186 146 L186 72" opacity=".6"/>
@@ -123,7 +136,7 @@ const hsGame = (() => {
       }
     },
     {
-      id: "candle", name: "A candle", group: "warmth", shape: "tall", room: "top",
+      id: "candle", name: "A candle", room: "top", shape: "tall",
       stars: [[100, 20], [84, 70], [56, 144], [144, 144]],
       lines: `<circle data-p="glow" cx="100" cy="40" r="46" fill="url(#hs-halo)" stroke="none" opacity="0"/>
         <path d="M84 70 C90 64 110 64 116 70 L116 142 M84 70 L84 142"/><path d="M92 68 C92 80 96 90 98 82 C100 76 104 82 108 68" opacity=".6"/>
@@ -138,13 +151,139 @@ const hsGame = (() => {
         el("glow").setAttribute("opacity", Math.min(1, t * 2.5));
         el("flame").setAttribute("transform", `translate(100 56) skewX(${9 * f * Math.sin(t * 19)}) scale(1 ${1 + .16 * f * Math.sin(t * 27)}) translate(-100 -56)`);
       }
+    },
+    {
+      id: "dog", name: "A dog", room: "floor", shape: "tall",
+      stars: [[44, 62], [92, 35], [174, 114], [80, 156]],
+      lines: `<path d="${DOG}"/><path d="M92 36 C108 36 118 50 113 74 C103 76 95 66 93 52"/><path d="M75 49 l1 3"/>
+        <path d="M76 84 C88 92 104 90 115 79"/><path d="M110 156 C102 136 116 118 134 124"/>
+        <g data-p="tail"><path d="M150 148 C170 148 178 132 174 114"/>${dot(174, 114)}</g>${dot(44, 62)}${dot(92, 35)}${dot(80, 156)}`,
+      warm: `<path fill="none" stroke="#a8683a" stroke-width="9" d="M146 148 C170 148 178 132 174 114"/><path fill="#b97845" d="${DOG}"/>
+        <path fill="#7c4727" d="M90 35 C108 36 120 50 114 76 C102 78 93 66 91 52Z"/><circle cx="75" cy="51" r="3.6" fill="#3a1f12"/><circle cx="46" cy="61" r="4.5" fill="#3a1f12"/>
+        <path fill="none" stroke="#b8492e" stroke-width="7" d="M76 84 C88 92 104 90 115 79"/>`,
+      move(el, t) { el("tail").setAttribute("transform", `rotate(${16 * swell(t) * Math.sin(t * 26)} 150 148)`); }
+    },
+    {
+      id: "cat", name: "A sleeping cat", room: "floor", shape: "compact",
+      stars: [[35, 90], [93, 92], [118, 58], [173, 124]],
+      lines: `<g data-p="body"><path d="M66 98 C74 68 98 58 118 58 C156 60 178 90 173 124 C170 146 140 156 100 156 C90 156 82 152 78 146"/>
+          <path d="M116 156 C112 130 128 112 148 116"/>${dot(118, 58)}${dot(173, 124)}</g>
+        <path d="M172 130 C176 164 128 168 92 160"/>
+        <path d="${CAT_HEAD}"/><path d="M46 121 q7 6 13 0 M70 121 q7 6 13 0 M61 129 l3.5 3 l3.5 -3"/>
+        <path d="M40 131 l-16 -2 M40 136 l-14 4 M89 131 l15 -2 M89 136 l13 4" opacity=".5"/>${dot(35, 90)}${dot(93, 92)}`,
+      warm: `<path fill="#6d6259" d="M56 110 C70 66 98 56 118 56 C158 58 180 90 174 126 C170 150 140 160 96 160 L60 146Z"/>
+        <path fill="none" stroke="#574d46" stroke-width="11" d="M168 134 C168 162 128 164 94 158"/><path fill="#83766b" d="${CAT_HEAD}"/>
+        <path fill="none" stroke="#2e2520" stroke-width="4" d="M46 121 q7 6 13 0 M70 121 q7 6 13 0"/><path fill="#d99a86" d="M60 128 h9 l-4.5 5z"/>`,
+      move(el, t) { const b = .055 * Math.sin(Math.PI * 2 * t) ** 2; el("body").setAttribute("transform", `translate(0 156) scale(1 ${1 + b}) translate(0 -156)`); }
+    },
+    {
+      id: "flower", name: "A flower", room: "shelfLeft", shape: "tall",
+      stars: [[100, 58], [62, 100], [138, 112], [100, 162]],
+      lines: `<g data-p="petals" transform="translate(100 58) scale(.45)">${PETALS}</g><path d="M100 72 C104 100 97 128 100 162"/>
+        <path d="M99 134 C80 132 66 118 62 100 C82 102 96 114 99 134"/><path d="M99 146 C102 126 118 114 138 112 C134 132 120 144 99 146"/>
+        ${dot(100, 58)}${dot(62, 100)}${dot(138, 112)}${dot(100, 162)}`,
+      warm: `<path fill="none" stroke="#5d7a4a" stroke-width="7" d="M100 60 L100 120"/><path fill="#5d7a4a" d="M100 112 C82 110 70 98 66 82 C86 84 98 94 100 112Z"/>
+        <g transform="translate(100 46) scale(.95)" fill="#d9503f">${PETALS}</g><circle cx="100" cy="46" r="11" fill="#ffd66e"/>
+        <path fill="#4f7a86" d="M80 108 h40 C118 122 132 130 130 146 C130 158 122 162 100 162 C78 162 70 158 70 146 C68 130 82 122 80 108Z"/>`,
+      move(el, t) { el("petals").setAttribute("transform", `translate(100 58) rotate(${20 * ease(t)}) scale(${.45 + .55 * ease(t)})`); }
+    },
+    {
+      id: "clock", name: "A clock", room: "shelfLeft", shape: "compact",
+      stars: [[100, 92], [100, 24], [54, 162], [146, 162]],
+      lines: `<path d="${CLOCK}"/><path d="M100 36 L100 24 M66 137 L54 162 M134 137 L146 162"/>
+        <path d="M100 44 l0 6 M100 134 l0 6 M52 92 l6 0 M142 92 l6 0" opacity=".7"/><path d="M100 92 L78 80"/>
+        <g data-p="minute"><path d="M100 92 L100 58"/></g>${dot(100, 92)}${dot(100, 24)}${dot(54, 162)}${dot(146, 162)}`,
+      warm: `<path stroke="#7c4727" stroke-width="10" fill="none" d="M70 134 L56 160 M130 134 L144 160 M100 40 L100 24"/><path fill="#9c5a30" d="${CLOCK}"/>
+        <circle cx="100" cy="92" r="45" fill="#fff6e0"/><path fill="none" stroke="#54291a" stroke-width="6" d="M100 92 L80 80 M100 92 L128 72"/>`,
+      move(el, t) { el("minute").setAttribute("transform", `rotate(${60 * ease(t)} 100 92)`); }
+    },
+    {
+      id: "people", name: "People holding hands", room: "shelfRight", shape: "compact",
+      stars: [[46, 22], [154, 28], [100, 72], [100, 158]],
+      lines: `<g data-p="left"><path d="${MAN}"/><path d="M58 74 C68 86 74 98 81 108"/>${dot(46, 22)}</g>
+        <g data-p="right"><path d="${WOMAN}"/><path d="M142 78 C132 88 126 98 119 108"/>${dot(154, 28)}</g>
+        <g data-p="child"><path d="${CHILD}"/><path d="M92 108 L81 108 M108 108 L119 108"/>${dot(100, 72)}</g>
+        <path d="M18 158 L182 158"/>${dot(100, 158)}`,
+      warm: `<rect x="22" y="12" width="156" height="152" rx="5" fill="#7c4727"/><rect x="33" y="23" width="134" height="130" fill="#fbe3b4"/>
+        <g transform="translate(20 27) scale(.8)"><path fill="none" stroke="#54291a" stroke-width="8" d="M58 76 L81 108 H119 L142 80"/>
+        <path fill="#4f7a86" d="${MAN}"/><path fill="#c8643f" d="${WOMAN}"/><path fill="#d99a2e" d="${CHILD}"/>
+        <circle cx="46" cy="38" r="17" fill="#6b3d22"/><circle cx="154" cy="44" r="17" fill="#8a5230"/><circle cx="100" cy="84" r="13" fill="#7a4526"/></g>`,
+      move(el, t) {
+        const a = 4 * swell(t);
+        el("left").setAttribute("transform", `rotate(${a} 46 158)`); el("right").setAttribute("transform", `rotate(${-a} 154 158)`);
+        el("child").setAttribute("transform", `translate(0 ${-9 * swell(t)})`);
+      }
+    },
+    {
+      id: "quill", name: "A feather pen", room: "shelfRight", shape: "tall",
+      stars: [[46, 160], [150, 18], [68, 122], [128, 100]],
+      lines: `<path data-p="ink" d="M46 162 q8 -13 15 0 t15 0 t15 0 t15 0" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" opacity="0"/>
+        <g data-p="pen"><path d="${FEATHER}"/><path d="M46 160 C62 128 100 74 138 38"/>
+          <path d="M84 100 L80 78 M104 74 L102 52 M92 104 L118 104 M112 78 L138 74" opacity=".6"/>${dot(46, 160)}${dot(150, 18)}${dot(68, 122)}${dot(128, 100)}</g>`,
+      warm: `<path fill="#fff6e0" d="M96 112 C86 76 104 32 150 10 C158 52 146 92 112 116Z"/><path fill="none" stroke="#c9a06a" stroke-width="5" d="M98 132 C104 98 122 58 142 28"/>
+        <path fill="#2f3f5c" d="M76 118 h48 v12 C140 134 144 146 144 162 H56 C56 146 60 134 76 130Z"/>`,
+      move(el, t) {
+        const k = Math.min(1, t / .85);
+        el("ink").setAttribute("opacity", 1); el("ink").setAttribute("stroke-dashoffset", 1 - k);
+        el("pen").setAttribute("transform", `translate(${60 * k} ${k < 1 ? -4 * Math.abs(Math.sin(k * Math.PI * 4)) : 0})`);
+      }
+    },
+    {
+      id: "bird", name: "A bird", room: "top", shape: "wide",
+      stars: [[26, 84], [150, 22], [188, 120], [98, 160]],
+      lines: `<path d="${BIRD}"/><path d="M61 76 l1 2"/><path d="M90 142 L88 160 M108 143 L108 160 M56 160 L148 160"/>
+        <g data-p="wing"><path d="${WING}"/><path d="M104 88 C116 70 128 54 140 44" opacity=".6"/>${dot(150, 22)}</g>${dot(26, 84)}${dot(188, 120)}${dot(98, 160)}`,
+      warm: `<path fill="none" stroke="#54291a" stroke-width="5" d="M90 142 L88 162 M108 143 L108 162"/><path fill="#4f7a86" d="${BIRD}"/>
+        <path fill="#d9774a" d="M50 98 C58 116 78 134 100 142 C84 144 60 128 50 98Z"/><path fill="#35586a" transform="${WING_SHUT}" d="${WING}"/>
+        <path fill="#e8a13c" d="M26 84 L48 74 L49 92Z"/><circle cx="63" cy="77" r="4" fill="#1f1410"/>`,
+      move(el, t) {
+        const k = ease(Math.max(0, (t - .35) / .65)), flap = 14 * Math.sin(t * 22) * Math.max(0, 1 - t / .4);
+        el("wing").setAttribute("transform", `rotate(${66 * k + flap} 88 96) translate(88 96) scale(${1 - .12 * k} ${1 - .25 * k}) translate(-88 -96)`);
+      }
+    },
+    {
+      id: "leaf", name: "A leaf", room: "top", shape: "compact",
+      stars: [[100, 16], [139, 74], [64, 79], [114, 160]],
+      lines: `<g data-p="blade"><path d="${LEAF}"/><path d="M100 16 C102 60 102 110 114 160"/>
+        <path d="M101 62 L82 48 M101 62 L120 46 M102 88 L74 72 M102 88 L132 70 M104 114 L80 100 M104 114 L130 98" opacity=".6"/>
+        ${dot(100, 16)}${dot(139, 74)}${dot(64, 79)}${dot(114, 160)}</g>`,
+      warm: `<path fill="#c8552b" d="${LEAF}"/><path fill="none" stroke="#7c2f17" stroke-width="5" d="M100 30 C102 60 102 110 108 146 M102 88 L78 72 M102 88 L126 72 M103 112 L84 100 M103 112 L124 100"/>
+        <path fill="#5b8791" opacity=".85" d="M92 122 h28 v10 C136 138 134 162 130 162 H82 C78 162 76 138 92 132Z"/>`,
+      move(el, t) { el("blade").setAttribute("transform", `translate(${12 * Math.sin(t * Math.PI * 2)} ${-10 * swell(t * 2) + 6 * t}) rotate(${15 * Math.sin(t * Math.PI * 2) + 8 * t} 100 90)`); }
     }
   ];
-  // Phase 2 will choose by the shape of the player's stars and by what they've already seen.
-  const chooseObject = found => OBJECTS.find(o => !found.includes(o)) || OBJECTS[0];
+
+  // Every play finds one thing for each place in the room, so 12 things take three plays to see.
+  // The shape of the player's four stars decides which, among those they haven't found yet.
+  const PLACES = ["floor", "shelfLeft", "shelfRight", "top"];
+  const memory = {
+    key: "star-of-home-found", list: null,
+    read() {
+      if (!this.list) try { this.list = JSON.parse(localStorage.getItem(this.key)) || []; } catch (e) { this.list = []; }
+      return this.list;
+    },
+    write(list) { this.list = list; try { localStorage.setItem(this.key, JSON.stringify(list)); } catch (e) { /* private mode: remembered until the page closes */ } }
+  };
+  function shapeOf(four) {
+    const span = k => Math.max(...four.map(s => s[k])) - Math.min(...four.map(s => s[k]));
+    const ratio = (span("x") / 280) / (span("y") / 200 || .01); // measured against the sky the stars come from
+    return ratio > 1.3 ? "wide" : ratio < .77 ? "tall" : "compact";
+  }
+  function chooseObject(place, four) {
+    const all = OBJECTS.filter(o => o.room === place);
+    let found = memory.read(), left = all.filter(o => !found.includes(o.id));
+    if (!left.length) { // seen everything for this place: start again, but not with last time's
+      const lastOne = found.filter(id => all.some(o => o.id === id)).pop();
+      found = found.filter(id => !all.some(o => o.id === id) || id === lastOne);
+      left = all.filter(o => o.id !== lastOne);
+    }
+    const pick = left.find(o => o.shape === shapeOf(four)) || left[Math.floor(Math.random() * left.length)];
+    memory.write([...found, pick.id]);
+    return pick;
+  }
 
   // Where each constellation stays in the sky [x, y], and where each thing goes in the room [x, y, size]
-  const SKY = [[14, 16], [160, 24], [34, 122], [180, 116]], SKY_SIZE = .68;
+  const SKY = [[16, 4], [160, 10], [34, 124], [178, 128]], SKY_SIZE = .66;
   const ROOM = { floor: [78, 362, .5], shelfLeft: [84, 192, .31], shelfRight: [134, 194, .31], top: [85, 134, .33] };
 
   // ---------- Sound ----------
@@ -310,7 +449,10 @@ const hsGame = (() => {
       <div class="hs-sr" aria-live="polite"></div>`;
     stage.append(style, root);
     const svg = root.querySelector("svg");
-    const part = n => svg.querySelector(`[data-p="${n}"]`);
+    // Look the scene's parts up once, before any object is added, so names inside objects can't clash
+    const parts = {};
+    svg.querySelectorAll("[data-p]").forEach(e => { parts[e.dataset.p] = e; });
+    const part = n => parts[n];
     const say = t => { root.querySelector(".hs-sr").textContent = t; };
     const add = (parent, tag, attrs) => {
       const e = document.createElementNS(NS, tag);
@@ -321,7 +463,6 @@ const hsGame = (() => {
 
     // --- Time: one loop drives every movement, so stopping it stops everything ---
     const jobs = new Set();
-    const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     function loop(now) {
       for (const j of [...jobs]) j(now);
       raf = requestAnimationFrame(loop);
@@ -642,9 +783,9 @@ const hsGame = (() => {
     // ===== THE STORY =====
     (async () => {
       fit();
-      const found = [];
+      const found = [], places = PLACES.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
       await starSong(
-        four => { const obj = chooseObject(found); found.push(obj); return makeObject(obj, four, found.length - 1); },
+        four => { const obj = chooseObject(places[found.length], four); found.push(obj); return makeObject(obj, four, found.length - 1); },
         doorStar
       );
       await openDoor(found);
