@@ -4,7 +4,7 @@ Follow the stars. Each one plays the next bar of *Silent Night*, and every four 
 
 [Play the card](https://playablestories.github.io/star-of-home-christmas-card/) · [Make a personal link](https://playablestories.github.io/star-of-home-christmas-card/make-link.html)
 
-Built on the [PlayableWishes](https://github.com/PlayableStories/PlayableWishes) template. The game is in `game.js`, the letter and last screen are set in `card.config.js`, and the design is in [BRIEF.md](BRIEF.md). So far: ox, teapot, book, candle and door.
+Built on the [PlayableWishes](https://github.com/PlayableStories/PlayableWishes) template. The game is in `game.js`, the letter and last screen are set in `card.config.js`, and the design is in [BRIEF.md](BRIEF.md). There are 12 things to find, four in each play, so it takes three plays to see them all.
 
 ---
 
