@@ -62,7 +62,6 @@
 <!-- 4. Charity reveal -->
 <section class="screen" data-panel="reveal" aria-label="Thank you">
   <article class="paper">
-    <p class="charity" id="skipped" hidden></p>
     <h2 tabindex="-1" data-focus>Thank you for playing</h2>
     <p data-why></p>
     <p class="sign hand">— William</p>
@@ -83,14 +82,5 @@
 <script src="card.config.js"></script>
 <script src="game.js"></script>
 <script src="shell.js"></script>
-<script>
-  // People who skip the game haven't read its last line, so the thank-you screen shows it to them
-  {
-    const line = document.getElementById("skipped");
-    line.textContent = window.CARD.skipped || "";
-    document.getElementById("skip").addEventListener("click", () => { line.hidden = !line.textContent; });
-    for (const id of ["play", "again"]) document.getElementById(id).addEventListener("click", () => { line.hidden = true; });
-  }
-</script>
 </body>
 </html>

@@ -13,9 +13,6 @@ window.CARD = {
     note: "Opens the Into Storymode website."
   },
 
-  // The card's last line, shown on the last screen only to people who skipped the game.
-  skipped: "However far you are, you can always find a home.",
-
   // Used when the link doesn't say who the card is to / from.
   // (Make personalised links with make-link.html.)
   defaults: {
