@@ -266,7 +266,7 @@ const hsGame = (() => {
   };
   function shapeOf(four) {
     const span = k => Math.max(...four.map(s => s[k])) - Math.min(...four.map(s => s[k]));
-    const ratio = (span("x") / 280) / (span("y") / 200 || .01); // measured against the sky the stars come from
+    const ratio = (span("x") / 280) / (span("y") / 310 || .01); // measured against the sky the stars come from
     return ratio > 1.3 ? "wide" : ratio < .77 ? "tall" : "compact";
   }
   function chooseObject(place, four) {
@@ -282,8 +282,14 @@ const hsGame = (() => {
     return pick;
   }
 
-  // Where each constellation stays in the sky [x, y], and where each thing goes in the room [x, y, size]
-  const SKY = [[16, 4], [160, 10], [34, 124], [178, 128]], SKY_SIZE = .66;
+  // The four constellations sit side by side in an arc, 1 and 4 lower, like 10 and 2 o'clock.
+  // "wide" is how much sky is showing. Returns [x, y, size].
+  const ARC = [44, 10, 10, 44];
+  const skyPlace = (slot, wide) => {
+    const room = (wide - 20) / 4, size = Math.min(.5, room / 200); // a little margin at each edge
+    return [W / 2 + (slot - 2) * room + (room - 200 * size) / 2, ARC[slot], size];
+  };
+  // Each thing's place in the room [x, y, size]
   const ROOM = { floor: [78, 362, .5], shelfLeft: [84, 192, .31], shelfRight: [134, 194, .31], top: [85, 134, .33] };
 
   // ---------- Sound ----------
@@ -397,7 +403,7 @@ const hsGame = (() => {
       <radialGradient id="hs-spill"><stop offset="0" stop-color="#ffc56b" stop-opacity=".6"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
       <radialGradient id="hs-flood"><stop offset="0" stop-color="#fff6de"/><stop offset=".75" stop-color="#ffe3a8"/><stop offset="1" stop-color="#ffd58c" stop-opacity="0"/></radialGradient>
       <clipPath id="hs-in"><rect x="${D.x}" y="${D.y}" width="${D.w}" height="${D.h}"/></clipPath>
-      <g id="hs-dot"><circle r="13" fill="url(#hs-halo)" stroke="none"/><circle r="3.2" fill="#fffaf0" stroke="none"/></g>
+      <g id="hs-dot"><circle r="22" fill="url(#hs-halo)" stroke="none"/><circle r="5.5" fill="#fffaf0" stroke="none"/></g>
     </defs>
     <rect x="-900" y="-400" width="2200" height="960" fill="url(#hs-sky)"/>
     <g fill="#fdf3df">${sky}</g>
@@ -437,7 +443,7 @@ const hsGame = (() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const NS = "http://www.w3.org/2000/svg";
     const sound = makeSound();
-    let dead = false, raf = 0, scale = 1, byKey = false;
+    let dead = false, raf = 0, scale = 1, wide = W, byKey = false;
 
     const style = document.createElement("style");
     style.textContent = CSS;
@@ -492,9 +498,16 @@ const hsGame = (() => {
       const w = stage.clientWidth || W, h = stage.clientHeight || H;
       scale = Math.min(w / W, h / H);
       const vw = w / scale, vh = h / scale;
+      wide = Math.min(vw, 460);
+      [...part("kept").children].forEach(g => placeInSky(g, +g.dataset.slot));
       svg.setAttribute("viewBox", `${(W - vw) / 2} ${(H - vh) / 2} ${vw} ${vh}`);
       svg.querySelectorAll(".hs-hit").forEach(c => c.setAttribute("r", hit()));
       part("handhit").setAttribute("r", Math.max(46, 46 / scale));
+    }
+    function placeInSky(g, slot) {
+      const [x, y, size] = skyPlace(slot, wide);
+      g.setAttribute("transform", `translate(${x} ${y}) scale(${size})`);
+      g.style.strokeWidth = 1.7 / size;
     }
     const hit = () => Math.min(31, Math.max(24, 22.5 / scale)); // at least 44px across
     const sizer = new ResizeObserver(fit);
@@ -551,7 +564,7 @@ const hsGame = (() => {
     }
 
     // --- The sky: the player can always pick a star, whatever else is going on ---
-    // Nine stars at a time. When four leave to become something, four more appear.
+    // Twelve stars at a time. When four leave to become something, four more appear.
     // Resolves once every bar has been tapped.
     function starSong(onFour, onDoorStar) {
       return new Promise(done => {
@@ -562,7 +575,8 @@ const hsGame = (() => {
           while (n--) {
             let spot = null;
             for (let gap = 72; !spot; gap -= 1) for (let i = 0; i < 40 && !spot; i++) {
-              const x = 30 + Math.random() * (W - 60), y = 256 + Math.random() * 200;
+              const x = W / 2 + (Math.random() - .5) * (wide - 60);
+              const top = 126 + 34 * Math.min(1, Math.abs(x - W / 2) / (W / 2)), y = top + Math.random() * (456 - top); // below the arc
               if (stars.every(o => Math.hypot(o.x - x, o.y - y) > gap)) spot = [x, y];
             }
             addStar(...spot);
@@ -581,7 +595,7 @@ const hsGame = (() => {
         const watch = now => {
           if (!idle || now < idle) return;
           idle = 0;
-          call(near(last || { x: W / 2, y: 350 })[0].halo, SONG[count].notes[0][0]);
+          call(near(last || { x: W / 2, y: 300 })[0].halo, SONG[count].notes[0][0]);
         };
         const clearHints = () => { hints.forEach(h => fade(h, 0, 300).then(() => h.remove())); hints = []; };
 
@@ -640,7 +654,7 @@ const hsGame = (() => {
           done();
         }
 
-        addStars(9);
+        addStars(12);
         if (byKey) stars[0].g.focus({ preventScroll: true });
         jobs.add(watch);
       });
@@ -668,10 +682,10 @@ const hsGame = (() => {
 
     // Four stars become something, up in the sky, while the player carries on below
     async function makeObject(obj, four, slot) {
-      const S = SKY_SIZE, [ox, oy] = SKY[slot % SKY.length];
+      const [ox, oy, S] = skyPlace(slot, wide);
       await gather(four, obj.stars.map(([x, y]) => [ox + x * S, oy + y * S]));
-      const g = add(part("kept"), "g", { class: "hs-line", transform: `translate(${ox} ${oy}) scale(${S})` });
-      g.style.strokeWidth = 2.7;
+      const g = add(part("kept"), "g", { class: "hs-line", "data-slot": slot });
+      placeInSky(g, slot);
       g.innerHTML = obj.lines;
       four.forEach(s => s.g.remove());
       const el = n => g.querySelector(`[data-p="${n}"]`);

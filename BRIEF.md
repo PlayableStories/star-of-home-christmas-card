@@ -8,7 +8,7 @@ A Christmas card that is a small browser game. You follow stars, and each one pl
 
 > **Changed after the first playtest (22 December). Where this differs from the text below, this wins.**
 >
-> - The music never waits for the pictures. Constellations form in the upper sky while the player keeps picking stars below.
+> - The music never waits for the pictures. Constellations form in an arc across the top, left to right, with 1 and 4 a little lower, while the player keeps picking stars below.
 > - One star plays one bar, about two seconds, so there are 22 stars and then the hand. The player can tap up to two bars ahead.
 > - The number of constellations isn't fixed by design. Every four stars make one, which gives four in this song. All 12 objects are in.
 > - Each play finds one thing for each place in the room: floor (ox, dog, cat), left shelf (teapot, flower, clock), right shelf (book, people holding hands, quill), top shelf (candle, bird, leaf). Unseen things come first, so three plays show all 12. The shape of the stars decides between the unseen ones.
