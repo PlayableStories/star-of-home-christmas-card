@@ -13,6 +13,7 @@ A Christmas card that is a small browser game. You follow stars, and each one pl
 > - The number of constellations isn't fixed by design. Every four stars make one, which gives four in this song. All 12 objects are in.
 > - Each play finds one thing for each place in the room: floor (bicycle, dog, cat), left shelf (teapot, flower, clock), right shelf (book, people holding hands, quill), top shelf (candle, bird, leaf). Unseen things come first, so three plays show all 12. The shape of the stars decides between the unseen ones.
 > - The ox was replaced by a bicycle.
+> - The last screen invites people to share a story, with a button to the Into Storymode keep-in-touch page. The closing message appears only in the game.
 > - The last six stars build the door as the song ends: four corners, the handle, and a star hung on it.
 
 ---
