@@ -1,3 +1,13 @@
+# Star of Home: a Christmas card from Into Storymode
+
+Follow the stars. Each one plays the next phrase of *Silent Night*, and every four gather into something that means home.
+
+[Play the card](https://playablestories.github.io/star-of-home-christmas-card/) · [Make a personal link](https://playablestories.github.io/star-of-home-christmas-card/make-link.html)
+
+Built on the [PlayableWishes](https://github.com/PlayableStories/PlayableWishes) template. The game is in `game.js`, the letter and last screen are set in `card.config.js`, and the design is in [BRIEF.md](BRIEF.md). This is Phase 1: ox, teapot, book, door.
+
+---
+
 # PlayableWishes
 
 **Make a Christmas card that's a little game, and point the people

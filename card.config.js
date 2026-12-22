@@ -3,31 +3,29 @@
   This file and game.js are the only two files you need to touch.
 */
 window.CARD = {
-  // The charity your card points to. "url" should be the charity's OWN donation page
-  // (for example their JustGiving or website donate page). Leave it "" until you have one.
+  // This card has no charity: the last screen points to Into Storymode instead.
+  // "why" repeats the card's message, so people who skip the game still see it.
   charity: {
-    name: "Your charity's name",
-    url: "",
-    why: "One or two sentences on why this charity matters to you.",
-    // Optional: the button's text (e.g. "Buy a book") and the small print under it.
-    // Leave "" for "Give to <name>" and "Opens the charity's own donation page…".
-    button: "",
-    note: ""
+    name: "Into Storymode",
+    url: "https://www.intostorymode.com",
+    why: "However far you are, you can always find a home.",
+    button: "Visit Into Storymode",
+    note: "Opens the Into Storymode website."
   },
 
   // Used when the link doesn't say who the card is to / from.
   // (Make personalised links with make-link.html.)
   defaults: {
-    to: "you",
-    from: "a friend",
-    message: "Merry Christmas! I made you a little game instead of a card.\nPlay it to the end — there's something waiting for you."
+    to: "friend",
+    from: "William",
+    message: "Merry Christmas! I made you a little game instead of a card.\nTap a star, and see where it leads."
   },
 
   // Colours of the card. Any CSS colour works.
   colours: {
-    ground: "#1d3b2a",   // the table the envelope sits on
+    ground: "#111a38",   // night sky: the table the envelope sits on
     envelope: "#fbfaf7", // the white envelope
-    accent: "#c41e3a",   // wax seal and buttons
+    accent: "#a85b12",   // wax seal and buttons
     ink: "#1f1f1f"       // writing on paper
   },
 
@@ -35,5 +33,5 @@ window.CARD = {
   templateUrl: "https://github.com/PlayableStories/PlayableWishes",
 
   // Small credit line on the last screen. Leave text "" to hide it.
-  credit: { text: "Made at Playable Stories", url: "https://github.com/PlayableStories" }
+  credit: { text: "", url: "" }
 };
