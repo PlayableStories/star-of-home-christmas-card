@@ -3,13 +3,13 @@
   This file and game.js are the only two files you need to touch.
 */
 window.CARD = {
-  // This card has no charity: the last screen points to Into Storymode instead.
-  // "why" repeats the card's message, so people who skip the game still see it.
+  // This card has no charity: the last screen invites people to get in touch instead.
+  // "why" is the invitation, signed by William.
   charity: {
     name: "Into Storymode",
-    url: "https://www.intostorymode.com",
-    why: "However far you are, you can always find a home.",
-    button: "Visit Into Storymode",
+    url: "https://intostorymode.com/keep-in-touch/",
+    why: "Is there a story you'd like people to play, not just read? Come and find me. I'd love to hear it.",
+    button: "Tell me your story",
     note: "Opens the Into Storymode website."
   },
 
