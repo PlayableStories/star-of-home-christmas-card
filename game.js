@@ -55,9 +55,10 @@ const hsGame = (() => {
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   const swell = t => Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
 
-  const OX_BODY = "M66 66 C74 50 88 42 104 44 C128 50 150 50 170 56 C184 60 188 74 186 92 C184 106 180 112 179 122 L178 156 L164 156 L161 124 C146 132 126 132 112 126 L110 156 L96 156 L92 122 C80 118 72 110 68 98";
-  const OX_HEAD = "M66 66 C60 60 50 60 44 66 C38 76 30 88 24 98 C20 106 26 113 36 112 C46 111 60 106 68 98";
-  const OX_HORNS = "M45 65 C32 62 22 50 26 30 M60 61 C70 52 74 38 64 24";
+  const WHEEL = "M0 -35 A35 35 0 1 1 -.1 -35Z";
+  const SPOKES = "M0 -35 V35 M-30.3 -17.5 L30.3 17.5 M-30.3 17.5 L30.3 -17.5";
+  const BIKE = "M46 121 L80 76 L132 71 L96 121Z M96 121 L77 62 M154 121 L129 56";
+  const BARS = "M129 56 C120 48 114 50 110 54 M62 60 L92 60";
   const POT = "M58 100 C58 76 76 70 100 70 C124 70 142 76 142 100 C146 136 126 152 100 152 C74 152 54 136 58 100Z";
   const POT_SPOUT = "M57 126 C32 124 36 96 16 82 L27 74 C46 82 46 98 58 102";
   const POT_HANDLE = "M141 90 C182 72 190 130 139 134";
@@ -80,25 +81,19 @@ const hsGame = (() => {
 
   const OBJECTS = [
     {
-      id: "ox", name: "An ox", room: "floor", shape: "wide",
-      stars: [[26, 30], [104, 44], [186, 76], [103, 156]],
-      lines: `<path d="${OX_BODY}"/><path d="M186 76 C196 92 194 106 191 120 M191 120 l-4 10 M191 120 l4 9"/>
-        <path d="M122 128 L123 150 M150 130 L150 150" opacity=".5"/>
-        <g data-p="head"><path d="${OX_HEAD}"/><path d="${OX_HORNS}"/>
-          <path d="M68 68 C78 64 84 70 86 78 C78 82 70 78 66 72"/><path d="M46 80 l3 2"/><path d="M28 102 l4 1"/>${dot(26, 30)}</g>
-        <g data-p="breath" opacity="0"><path d="M16 116 c-8 2 -12 8 -20 6 M18 124 c-6 4 -8 10 -16 10"/></g>
-        ${dot(104, 44)}${dot(186, 76)}${dot(103, 156)}`,
-      warm: `<path fill="#6b3d22" d="M120 120 h14 l-1 34 h-11z M146 120 h13 l-1 34 h-11z"/>
-        <path fill="#8a5230" d="${OX_BODY}Z"/><path fill="none" stroke="#8a5230" stroke-width="5" d="M185 76 C196 92 194 106 191 124"/>
-        <path fill="none" stroke="#4a2616" stroke-width="7" d="${OX_HORNS}"/><path fill="#9c6039" d="${OX_HEAD}Z"/>
-        <path fill="#7a4526" d="M66 68 C78 64 84 70 86 78 C78 82 70 78 66 72Z"/><circle cx="47" cy="81" r="3.4" fill="#3a1f12"/>
-        <path fill="#d9a477" d="M24 98 C20 106 26 113 36 112 C42 111 42 100 34 96Z"/>`,
+      id: "bicycle", name: "A bicycle", room: "floor", shape: "wide",
+      stars: [[46, 121], [154, 121], [77, 60], [129, 56]],
+      lines: `<g transform="translate(46 121)"><path d="${WHEEL}"/><g data-p="back"><path d="${SPOKES}" opacity=".45"/></g></g>
+        <g transform="translate(154 121)"><path d="${WHEEL}"/><g data-p="front"><path d="${SPOKES}" opacity=".45"/></g></g>
+        <path d="${BIKE}"/><path d="${BARS}"/><path d="M137 58 L170 58 L165 80 L145 80Z M140 69 L167 69" opacity=".8"/>
+        <g transform="translate(96 121)"><path d="M0 -8 A8 8 0 1 1 -.1 -8Z"/><g data-p="crank"><path d="M-9 -13 L9 13 M-14 -13 L-4 -13 M4 13 L14 13"/></g></g>
+        ${dot(46, 121)}${dot(154, 121)}${dot(77, 60)}${dot(129, 56)}`,
+      warm: `<g fill="none" stroke="#54291a"><path stroke-width="7" transform="translate(46 121)" d="${WHEEL}"/><path stroke-width="7" transform="translate(154 121)" d="${WHEEL}"/>
+        <path stroke-width="1.6" transform="translate(46 121)" d="${SPOKES}"/><path stroke-width="1.6" transform="translate(154 121)" d="${SPOKES}"/></g>
+        <path fill="none" stroke="#2f7470" stroke-width="7.5" stroke-linejoin="round" d="${BIKE}"/><path fill="none" stroke="#54291a" stroke-width="8" d="${BARS}"/>
+        <path fill="#a8683a" d="M137 56 L172 56 L166 82 L144 82Z"/><circle cx="96" cy="121" r="8" fill="#54291a"/><path stroke="#54291a" stroke-width="4.5" d="M87 108 L105 134 M81 108 h10 M100 134 h11"/>`,
       move(el, t) {
-        const s = swell(t);
-        el("head").setAttribute("transform", `rotate(${-13 * s} 70 82)`);
-        const b = Math.min(1, Math.max(0, (t - .3) / .6));
-        el("breath").setAttribute("opacity", swell(b) * .9);
-        el("breath").setAttribute("transform", `translate(${8 - 14 * b} ${12 - 6 * b})`);
+        for (const [n, turn] of [["back", 300], ["front", 300], ["crank", 150]]) el(n).setAttribute("transform", `rotate(${turn * ease(t)})`);
       }
     },
     {
