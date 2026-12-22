@@ -2,7 +2,7 @@
 
 **A Christmas card you can play, from [Into Storymode](https://intostorymode.com).**
 
-[![A night sky over quiet hills, with a bicycle drawn in stars](assets/preview.jpg)](https://playablestories.github.io/star-of-home-christmas-card/)
+[![A night sky over quiet hills, with a candle drawn in stars](assets/preview.jpg)](https://playablestories.github.io/star-of-home-christmas-card/)
 
 [**Play the card**](https://playablestories.github.io/star-of-home-christmas-card/) · [Make a personal link](https://playablestories.github.io/star-of-home-christmas-card/make-link.html)
 
