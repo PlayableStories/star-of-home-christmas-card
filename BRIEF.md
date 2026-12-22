@@ -6,6 +6,13 @@ A Christmas card that is a small browser game. You follow stars, and each one pl
 
 **Target:** ready to send by 24 December 2026. Build Phase 1 only, then stop so William can play it on a phone.
 
+> **Changed after the first playtest (22 December). Where this differs from the text below, this wins.**
+>
+> - The music never waits for the pictures. Constellations form in the upper sky while the player keeps picking stars below.
+> - One star plays one bar, about two seconds, so there are 22 stars and then the hand. The player can tap up to two bars ahead.
+> - The number of constellations isn't fixed by design. Every four stars make one, which gives four in this song. The candle was added so none repeats.
+> - The last six stars build the door as the song ends: four corners, the handle, and a star hung on it.
+
 ---
 
 ## 1. Setup

@@ -1,7 +1,8 @@
 /*
   STAR OF HOME: a Christmas card from Into Storymode
-  Follow the stars. Each one plays the next phrase of "Silent Night"; every four
-  become something that means home. The last four become a door.
+  Follow the stars. Each one plays the next bar of "Silent Night". Every four
+  become something that means home, up in the sky, while the player carries on.
+  The last six build a door.
 
   Where to change things:
     TUNING   speed of the song and the pauses
@@ -15,41 +16,33 @@ let hsMuted = false; // remembered when the player taps "Play again"
 const hsGame = (() => {
   const TUNING = {
     bpm: 92,           // speed of the song
-    idleHint: 6000,    // ms without a tap before a star pulses again
+    idleHint: 2500,    // ms of silence before a star calls to the player
+    ahead: 2,          // how many bars the player may tap ahead of the song
     drift: 1300,       // stars gliding into place
-    draw: 1100,        // lines drawing the object
-    gesture: 1700,     // the object's small movement
-    settle: 1000,      // the object rising into the sky
+    draw: 1000,        // lines drawing the object
+    gesture: 2000,     // the object's small movement
     messageHold: 5000, // before a tap can move on from the message
     messageAuto: 11000 // moves on by itself
   };
   const MESSAGE = "However far you are, you can always find a home.";
 
-  // "Silent Night", Franz Xaver Gruber (public domain). [note, beats], one phrase per star.
-  const P = s => s.split(" ").map(n => { const [k, b] = n.split(":"); return [k, +b]; });
-  const VERSE = [
-    { notes: P("A4:2 A4:1"), chord: "F" },
-    { notes: P("C5:1.5 B4:.5 A4:1"), chord: "F" },
-    { notes: P("G4:1.5 A4:.5 G4:1"), chord: "C" },
-    { notes: P("E4:3"), chord: "C" }
+  // "Silent Night", Franz Xaver Gruber (public domain). One bar per star.
+  // [note, beats], the chord under it, and how full the harmony is (0 to 3).
+  const bar = (notes, chord, full) => ({ notes: notes.split(" ").map(n => { const [k, b] = n.split(":"); return [k, +b]; }), chord, full });
+  const VERSE = full => [
+    bar("A4:2 A4:1", "F", full), bar("C5:1.5 B4:.5 A4:1", "F", full), bar("G4:1.5 A4:.5 G4:1", "C", full), bar("E4:3", "C", full)
   ];
   const SONG = [
-    [
-      { notes: P("G4:1.5 A4:.5 G4:1 E4:3"), chord: "C" },
-      { notes: P("G4:1.5 A4:.5 G4:1 E4:3"), chord: "C" },
-      { notes: P("D5:2 D5:1 B4:3"), chord: "G" },
-      { notes: P("C5:2 C5:1 G4:3"), chord: "C" }
-    ],
-    VERSE,
-    VERSE,
-    [
-      { notes: P("D5:2 D5:1 F5:1.5 D5:.5 B4:1"), chord: "G7" },
-      { notes: P("C5:3 E5:3"), chord: "C" },
-      { notes: P("C5:1 G4:1 E4:1"), chord: "C" },
-      { notes: P("G4:1.5 F4:.5 D4:1"), chord: "G7" } // the last note is missing on purpose
-    ]
+    bar("G4:1.5 A4:.5 G4:1", "C", 0), bar("E4:3", "C", 0), bar("G4:1.5 A4:.5 G4:1", "C", 0), bar("E4:3", "C", 0),
+    bar("D5:2 D5:1", "G", 0), bar("B4:3", "G", 0), bar("C5:2 C5:1", "C", 0), bar("G4:3", "C", 0),
+    ...VERSE(1),
+    ...VERSE(2),
+    // From here the stars build the door
+    bar("D5:2 D5:1", "G7", 3), bar("F5:1.5 D5:.5 B4:1", "G7", 3), bar("C5:3", "C", 3), bar("E5:3", "C", 3),
+    bar("C5:1 G4:1 E4:1", "C", 3), bar("G4:1.5 F4:.5 D4:1", "G7", 3) // the last note is missing on purpose
   ];
-  const LAST = { notes: P("C4:6"), chord: "C" }; // played by taking the hand
+  const DOOR_BARS = 6;
+  const LAST = bar("C4:6", "C", 4); // played by taking the hand
   const CHORDS = {
     C: ["C3", "E3", "G3"], F: ["F2", "A3", "C4"], G: ["G2", "B3", "D4"], G7: ["G2", "F3", "B3"]
   };
@@ -74,7 +67,7 @@ const hsGame = (() => {
 
   const OBJECTS = [
     {
-      id: "ox", name: "An ox", group: "company", shape: "wide",
+      id: "ox", name: "An ox", group: "company", shape: "wide", room: "floor",
       stars: [[26, 30], [104, 44], [186, 76], [103, 156]],
       lines: `<path d="${OX_BODY}"/><path d="M186 76 C196 92 194 106 191 120 M191 120 l-4 10 M191 120 l4 9"/>
         <path d="M122 128 L123 150 M150 130 L150 150" opacity=".5"/>
@@ -96,7 +89,7 @@ const hsGame = (() => {
       }
     },
     {
-      id: "teapot", name: "A teapot", group: "warmth", shape: "compact",
+      id: "teapot", name: "A teapot", group: "warmth", shape: "compact", room: "shelfLeft",
       stars: [[100, 54], [20, 78], [172, 104], [100, 152]],
       lines: `<path d="${POT}"/><path d="M68 77 C74 58 126 58 132 77"/><path d="${POT_SPOUT}"/><path d="${POT_HANDLE}"/>
         <path d="M80 151 L77 160 L123 160 L120 151"/>
@@ -112,7 +105,7 @@ const hsGame = (() => {
       }
     },
     {
-      id: "book", name: "An open book", group: "time", shape: "wide",
+      id: "book", name: "An open book", group: "time", shape: "wide", room: "shelfRight",
       stars: [[20, 64], [180, 64], [180, 136], [20, 136]],
       lines: `<path d="${pageCurve(-1, 0)}"/><path d="${pageCurve(1, 0)}"/><path d="M100 74 L100 146"/>
         <path d="M14 72 L14 146 C46 138 82 140 100 154 C118 140 154 138 186 146 L186 72" opacity=".6"/>
@@ -128,11 +121,31 @@ const hsGame = (() => {
         p.setAttribute("d", pageCurve(k, 26 * (1 - k * k)));
         p.setAttribute("opacity", t <= 0 || t >= 1 ? 0 : 1);
       }
+    },
+    {
+      id: "candle", name: "A candle", group: "warmth", shape: "tall", room: "top",
+      stars: [[100, 20], [84, 70], [56, 144], [144, 144]],
+      lines: `<circle data-p="glow" cx="100" cy="40" r="46" fill="url(#hs-halo)" stroke="none" opacity="0"/>
+        <path d="M84 70 C90 64 110 64 116 70 L116 142 M84 70 L84 142"/><path d="M92 68 C92 80 96 90 98 82 C100 76 104 82 108 68" opacity=".6"/>
+        <path d="M56 144 C60 164 140 164 144 144Z"/><path d="M144 146 C168 138 168 166 138 156"/><path d="M100 66 L100 56"/>
+        <g data-p="flame"><path d="M100 20 C112 36 114 52 100 56 C86 52 88 36 100 20Z"/>${dot(100, 20)}</g>
+        ${dot(84, 70)}${dot(56, 144)}${dot(144, 144)}`,
+      warm: `<path fill="none" stroke="#5b6f63" stroke-width="7" d="M142 146 C166 138 166 166 136 156"/><path fill="#5b6f63" d="M56 144 C60 164 140 164 144 144Z"/>
+        <path fill="#fff7e6" d="M84 70 C90 64 110 64 116 70 L116 144 L84 144Z"/><path stroke="#54291a" stroke-width="4" d="M100 66 L100 54"/>
+        <path fill="#e8622c" d="M100 14 C114 34 116 54 100 58 C84 54 86 34 100 14Z"/><path fill="#fff3c0" d="M100 34 C106 44 106 54 100 56 C94 54 94 44 100 34Z"/>`,
+      move(el, t) {
+        const f = 1 - t;
+        el("glow").setAttribute("opacity", Math.min(1, t * 2.5));
+        el("flame").setAttribute("transform", `translate(100 56) skewX(${9 * f * Math.sin(t * 19)}) scale(1 ${1 + .16 * f * Math.sin(t * 27)}) translate(-100 -56)`);
+      }
     }
   ];
-  const GROUPS = ["company", "warmth", "time"];
   // Phase 2 will choose by the shape of the player's stars and by what they've already seen.
-  const chooseObject = group => OBJECTS.find(o => o.group === group);
+  const chooseObject = found => OBJECTS.find(o => !found.includes(o)) || OBJECTS[0];
+
+  // Where each constellation stays in the sky [x, y], and where each thing goes in the room [x, y, size]
+  const SKY = [[14, 16], [160, 24], [34, 122], [180, 116]], SKY_SIZE = .68;
+  const ROOM = { floor: [78, 362, .5], shelfLeft: [84, 192, .31], shelfRight: [134, 194, .31], top: [85, 134, .33] };
 
   // ---------- Sound ----------
   function makeSound() {
@@ -171,14 +184,14 @@ const hsGame = (() => {
       tone(f * 4.02, at, .22, level * .1, .003);
     }
     return {
-      // line: 0 to 3 as the harmony builds, 4 for the last note
-      phrase(ph, delay, line) {
+      phrase(ph, delay) {
+        const line = ph.full; // 4 is the very last note
         if (!ctx) return;
         ctx.resume();
         const beat = 60 / TUNING.bpm, t0 = ctx.currentTime + .02 + delay;
         let t = t0;
         for (const [n, b] of ph.notes) { bell(n, t, b * beat, .3); t += b * beat; }
-        const notes = CHORDS[ph.chord], hang = line === 4 ? 6 : ph === SONG[3][3] ? 6 : (t - t0) * 1.25;
+        const notes = CHORDS[ph.chord], hang = line === 4 ? 6 : ph === SONG[SONG.length - 1] ? 6 : (t - t0) * 1.25;
         if (line >= 1) tone(freq(notes[0]), t0, hang, .13, .05, "triangle");
         if (line >= 2) notes.slice(1).forEach((n, i) => tone(freq(n), t0 + .04 * i, hang, line === 4 ? .1 : .05, .18));
         if (line === 4) ["C2", "G4", "E5"].forEach((n, i) => tone(freq(n), t0 + .12 * i, 6, i ? .06 : .14, .12));
@@ -253,14 +266,13 @@ const hsGame = (() => {
     <path d="M-900 520 C-400 490 -100 486 170 488 C440 490 700 520 1300 500 V1300 H-900Z" fill="#090f27"/>
     <g data-p="threads"></g>
     <g data-p="kept"></g>
-    <g data-p="object"></g>
     <g data-p="door" opacity="0">
       <ellipse data-p="spill" cx="170" cy="310" rx="330" ry="330" fill="url(#hs-spill)" opacity="0"/>
       <path data-p="path" d="M70 476 L270 476 L390 640 L-50 640Z" fill="#ffc56b" opacity="0"/>
       <g data-p="inside" opacity="0"><g clip-path="url(#hs-in)">
         <rect x="${D.x}" y="${D.y}" width="${D.w}" height="${D.h}" fill="url(#hs-room)"/>
         <path d="M70 428 H270 V476 H70Z" fill="#c9742f" opacity=".55"/>
-        <path d="M84 242 H188" stroke="#8a4b22" stroke-width="5" stroke-linecap="round"/>
+        <path d="M84 242 H188 M90 187 H146" stroke="#8a4b22" stroke-width="5" stroke-linecap="round"/>
         <g data-p="things"></g>
         <g fill="#54291a">${PERSON}</g>
       </g></g>
@@ -370,13 +382,14 @@ const hsGame = (() => {
 
     // --- The song: each phrase waits for the one before it ---
     const beat = 60000 / TUNING.bpm;
-    let songStart = 0, songEnd = 0;
-    const canPlay = () => performance.now() >= songStart; // at most one phrase waiting
-    function play(ph, line) {
+    let songStart = 0, songEnd = 0, starts = [];
+    const canPlay = () => starts.filter(t => t > performance.now()).length < TUNING.ahead;
+    function play(ph) {
       const now = performance.now();
       songStart = Math.max(now, songEnd);
       songEnd = songStart + ph.notes.reduce((s, n) => s + n[1], 0) * beat;
-      sound.phrase(ph, (songStart - now) / 1000, line);
+      starts = [...starts.slice(-3), songStart];
+      sound.phrase(ph, (songStart - now) / 1000);
     }
 
     // --- One star calling for attention ---
@@ -396,83 +409,99 @@ const hsGame = (() => {
       calling = () => { jobs.delete(job); el.setAttribute("opacity", .3); el.setAttribute("transform", "scale(1)"); calling = null; };
     }
 
-    // --- A sky of stars to choose from: 14, spread so no two touch ---
-    function starSpots() {
-      for (let gap = 72; ; gap -= 2) { // as scattered as the space allows
-        const spots = [];
-        for (let i = 0; i < 400 && spots.length < 14; i++) {
-          const x = 30 + Math.random() * (W - 60), y = 118 + Math.random() * 334;
-          if (spots.every(p => Math.hypot(p[0] - x, p[1] - y) > gap)) spots.push([x, y]);
-        }
-        if (spots.length === 14) return spots;
-      }
-    }
-
-    // Lets the player choose four stars. Resolves with the four, once the last phrase has begun.
-    function chooseFour(line) {
+    // --- The sky: the player can always pick a star, whatever else is going on ---
+    // Nine stars at a time. When four leave to become something, four more appear.
+    // Resolves once every bar has been tapped.
+    function starSong(onFour, onDoorStar) {
       return new Promise(done => {
-        const layer = part("stars"), threads = part("threads"), chosen = [];
-        let idle = 0, hints = [];
-        const stars = starSpots().map(([x, y]) => {
+        const layer = part("stars"), stars = [];
+        let count = 0, group = [], threads = null, hints = [], idle = performance.now() + 900, last = null;
+
+        function addStars(n) {
+          while (n--) {
+            let spot = null;
+            for (let gap = 72; !spot; gap -= 1) for (let i = 0; i < 40 && !spot; i++) {
+              const x = 30 + Math.random() * (W - 60), y = 256 + Math.random() * 200;
+              if (stars.every(o => Math.hypot(o.x - x, o.y - y) > gap)) spot = [x, y];
+            }
+            addStar(...spot);
+          }
+        }
+        function addStar(x, y) {
           const g = add(layer, "g", { class: "hs-tap", role: "button", tabindex: 0, "aria-label": "Star", transform: `translate(${x} ${y})`, opacity: 0 });
-          const size = 2.1 + Math.random() * .9;
           g.innerHTML = `<circle class="hs-hit" r="${hit()}" fill="transparent"/><circle class="hs-ring" r="17" fill="none" stroke="#fdf3df" stroke-width="2"/>
-            <g class="hs-halo" opacity=".3"><circle r="17" fill="url(#hs-halo)"/></g><circle class="hs-core" r="${size}" fill="#fff6e3"/>`;
+            <g class="hs-halo" opacity=".3"><circle r="17" fill="url(#hs-halo)"/></g><circle class="hs-core" r="${2.4 + Math.random() * .9}" fill="#fff6e3"/>`;
           const s = { g, x, y, halo: g.querySelector(".hs-halo"), core: g.querySelector(".hs-core") };
           onPress(g, () => pick(s));
-          fade(g, 1, 700 + Math.random() * 700);
-          return s;
-        });
-        if (byKey) stars[0].g.focus({ preventScroll: true });
-
-        const near = s => stars.filter(o => !chosen.includes(o)).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
-        function invite() {
-          const last = chosen[chosen.length - 1] || { x: W / 2, y: 270 };
-          call(near(last)[0].halo, SONG[line][chosen.length].notes[0][0]);
+          fade(g, 1, 500 + Math.random() * 400);
+          stars.push(s);
         }
-        const watch = now => { if (idle && now > idle) { idle = 0; invite(); } };
-        jobs.add(watch);
-        idle = performance.now() + (line ? 2600 : 900);
+        const near = s => stars.filter(o => !o.picked).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
+        const watch = now => {
+          if (!idle || now < idle) return;
+          idle = 0;
+          call(near(last || { x: W / 2, y: 350 })[0].halo, SONG[count].notes[0][0]);
+        };
+        const clearHints = () => { hints.forEach(h => fade(h, 0, 300).then(() => h.remove())); hints = []; };
 
         function pick(s) {
-          if (dead || chosen.includes(s) || chosen.length === 4) return;
-          if (!canPlay()) { // still singing: a small glimmer, so the tap isn't lost on the player
-            const h = s.halo; if (calling) calling();
-            fade(h, .8, 120).then(() => fade(h, .3, 400));
+          if (dead || s.picked || count === SONG.length) return;
+          if (!canPlay()) { // well ahead of the song: a small glimmer, so the tap isn't ignored
+            if (calling) calling();
+            fade(s.halo, .8, 120).then(() => s.picked || fade(s.halo, .3, 400));
             return;
           }
           if (calling) calling();
-          const prev = chosen[chosen.length - 1];
-          chosen.push(s);
+          s.picked = true;
           s.g.setAttribute("aria-disabled", "true");
           s.g.setAttribute("aria-label", "Star, singing");
           fade(s.halo, 1, 250);
-          tween(420, t => { s.core.setAttribute("r", 2.6 + 1 * t + 2.4 * swell(t)); s.halo.setAttribute("transform", `scale(${1 + .9 * swell(t) + .1})`); });
-          play(SONG[line][chosen.length - 1], line);
+          tween(420, t => { s.core.setAttribute("r", 2.6 + 1 * t + 2.4 * swell(t)); s.halo.setAttribute("transform", `scale(${1.1 + .9 * swell(t)})`); });
+          play(SONG[count++]);
+          idle = songEnd + TUNING.idleHint;
+          clearHints();
 
-          hints.forEach(h => fade(h, 0, 300).then(() => h.remove()));
-          hints = [];
-          if (prev) {
-            const l = add(threads, "line", { x1: prev.x, y1: prev.y, x2: prev.x, y2: prev.y, class: "hs-line", opacity: .75, "stroke-width": 1.4 });
-            tween(500, t => { l.setAttribute("x2", prev.x + (s.x - prev.x) * t); l.setAttribute("y2", prev.y + (s.y - prev.y) * t); });
+          const next = near(s).filter(o => !o.picked)[0], doorStar = count - (SONG.length - DOOR_BARS) - 1;
+          const leave = gone => { // they fly off, so their places are free again
+            gone.forEach(o => { o.g.classList.add("hs-off"); o.g.removeAttribute("tabindex"); stars.splice(stars.indexOf(o), 1); });
+            if (byKey && next) next.g.focus({ preventScroll: true });
+          };
+          if (doorStar >= 0) {
+            leave([s]);
+            onDoorStar(s, doorStar);
+          } else {
+            const prev = group[group.length - 1];
+            if (!prev) threads = add(part("threads"), "g", {});
+            else {
+              const l = add(threads, "line", { x1: prev.x, y1: prev.y, x2: prev.x, y2: prev.y, class: "hs-line", opacity: .75 });
+              tween(350, t => { l.setAttribute("x2", prev.x + (s.x - prev.x) * t); l.setAttribute("y2", prev.y + (s.y - prev.y) * t); });
+            }
+            group.push(s);
+            if (group.length === 4) {
+              const four = group, lines = threads;
+              group = [];
+              leave(four);
+              addStars(4);
+              // a breath to see the fourth star join, then they go; nobody waits for this
+              wait(380).then(() => { fade(lines, 0, 500).then(() => lines.remove()); return onFour(four); });
+            } else {
+              hints = near(s).slice(0, 3).map(o => {
+                const l = add(threads, "line", { x1: s.x, y1: s.y, x2: s.x + (o.x - s.x) * .55, y2: s.y + (o.y - s.y) * .55, class: "hs-line", opacity: 0, "stroke-dasharray": "1 6" });
+                fade(l, .4, 700);
+                return l;
+              });
+            }
           }
-          if (chosen.length < 4) {
-            hints = near(s).slice(0, 3).map(o => {
-              const l = add(threads, "line", { x1: s.x, y1: s.y, x2: s.x + (o.x - s.x) * .55, y2: s.y + (o.y - s.y) * .55, class: "hs-line", opacity: 0, "stroke-dasharray": "1 6" });
-              fade(l, .4, 900);
-              return l;
-            });
-            idle = songEnd + (TUNING.idleHint - 2000);
-            return;
-          }
-          idle = 0;
+          last = s;
+          if (count < SONG.length) return;
           jobs.delete(watch);
-          stars.forEach(o => {
-            o.g.classList.add("hs-off"); o.g.removeAttribute("tabindex");
-            if (!chosen.includes(o)) fade(o.g, 0, 900).then(() => o.g.remove());
-          });
-          done(chosen);
+          stars.forEach(o => { o.g.classList.add("hs-off"); o.g.removeAttribute("tabindex"); fade(o.g, 0, 900).then(() => o.g.remove()); });
+          done();
         }
+
+        addStars(9);
+        if (byKey) stars[0].g.focus({ preventScroll: true });
+        jobs.add(watch);
       });
     }
 
@@ -481,8 +510,6 @@ const hsGame = (() => {
       const orders = (a) => a.length < 2 ? [a] : a.flatMap((v, i) => orders([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [v, ...r]));
       const cost = o => o.reduce((s, p, i) => s + Math.hypot(places[p][0] - four[i].x, places[p][1] - four[i].y), 0);
       const best = orders([0, 1, 2, 3]).sort((a, b) => cost(a) - cost(b))[0];
-      const threads = part("threads");
-      fade(threads, 0, 600).then(() => { threads.innerHTML = ""; threads.setAttribute("opacity", 1); });
       await tween(TUNING.drift, t => four.forEach((s, i) => {
         const [x, y] = places[best[i]];
         s.g.setAttribute("transform", `translate(${s.x + (x - s.x) * t} ${s.y + (y - s.y) * t})`);
@@ -498,36 +525,24 @@ const hsGame = (() => {
         .then(() => paths.forEach(p => ["pathLength", "stroke-dasharray", "stroke-dashoffset"].forEach(a => p.removeAttribute(a))));
     }
 
+    // Four stars become something, up in the sky, while the player carries on below
     async function makeObject(obj, four, slot) {
-      const S = 1.2, ox = W / 2 - 100 * S, oy = 160;
-      await wait(songStart - performance.now() + 500);
+      const S = SKY_SIZE, [ox, oy] = SKY[slot % SKY.length];
       await gather(four, obj.stars.map(([x, y]) => [ox + x * S, oy + y * S]));
-      const g = add(part("object"), "g", { class: "hs-line", transform: `translate(${ox} ${oy}) scale(${S})` });
+      const g = add(part("kept"), "g", { class: "hs-line", transform: `translate(${ox} ${oy}) scale(${S})` });
+      g.style.strokeWidth = 2.7;
       g.innerHTML = obj.lines;
       four.forEach(s => s.g.remove());
+      const el = n => g.querySelector(`[data-p="${n}"]`);
       await drawLines(g, TUNING.draw);
       say(obj.name + ".");
-      const el = n => g.querySelector(`[data-p="${n}"]`);
-      if (reduce) await wait(900);
-      else await new Promise(done => { // steady time, so the gesture breathes naturally
-        const from = performance.now(), job = now => {
-          const t = Math.min(1, Math.max(0, (now - from) / TUNING.gesture));
-          obj.move(el, t);
-          if (t === 1) { jobs.delete(job); done(); }
-        };
-        jobs.add(job);
-      });
-      // Rise into the sky and stay there, faintly lit
-      const s2 = .36, x2 = 34 + slot * 84, y2 = 14;
-      part("kept").append(g);
-      fade(g, .6, TUNING.settle);
-      tween(TUNING.settle, t => {
-        const s = S + (s2 - S) * t;
-        g.setAttribute("transform", `translate(${ox + (x2 - ox) * t} ${oy + (y2 - oy) * t}) scale(${s})`);
-        g.setAttribute("stroke-width", 2 + 2 * t);
-        g.style.strokeWidth = 2 + 2 * t;
-      });
-      await wait(TUNING.settle * .5);
+      if (reduce) return obj.move(el, 1);
+      const from = performance.now(), job = now => { // steady time, so the gesture breathes naturally
+        const t = Math.min(1, Math.max(0, (now - from) / TUNING.gesture));
+        obj.move(el, t);
+        if (t === 1) { jobs.delete(job); fade(g, .75, 800); }
+      };
+      jobs.add(job);
     }
 
     // --- The door ---
@@ -541,41 +556,57 @@ const hsGame = (() => {
       const [kx, ky] = at(.88, .53).split(" ");
       part("leaf").innerHTML = `<path d="${box(0, 0, 1, 1)}" fill="#1b2750"/>
         <g class="hs-line"><path d="${box(0, 0, 1, 1)}"/><path d="${box(.16, .08, .84, .42)} ${box(.16, .5, .76, .92)}" opacity=".55"/>
-        <circle cx="${kx}" cy="${ky}" r="4.5"/></g>`;
+        <circle cx="${kx}" cy="${ky}" r="4.5"/></g>
+        <path d="M${at(.5, .19)} L${at(.52, .24)} L${at(.6, .25)} L${at(.52, .26)} L${at(.5, .31)} L${at(.48, .26)} L${at(.4, .25)} L${at(.48, .24)}Z" fill="#fff3d0"/>`;
     }
 
-    async function openDoor(four, found) {
+    // The last six stars build it one by one: four corners, the handle, and a star to hang on it
+    const landed = [];
+    function doorStar(s, i) {
+      const { x, y, w, h } = DOOR;
+      const places = [[x, y + h], [x, y], [x + w, y], [x + w, y + h], [x + w * .88, y + h * .53], [x + w * .5, y + h * .25]];
+      const [px, py] = places[i], sx = s.x, sy = s.y;
+      if (i === 0) fade(part("kept"), .4, 1500);
+      s.x = px; s.y = py;
+      landed[i] = tween(1000, t => s.g.setAttribute("transform", `translate(${sx + (px - sx) * t} ${sy + (py - sy) * t})`)).then(() => s);
+      const edge = async (a, b) => {
+        await Promise.all([landed[a], landed[b]]);
+        const [x1, y1] = places[a], [x2, y2] = places[b];
+        const l = add(part("threads"), "line", { x1, y1, x2: x1, y2: y1, class: "hs-line" });
+        await tween(600, t => { l.setAttribute("x2", x1 + (x2 - x1) * t); l.setAttribute("y2", y1 + (y2 - y1) * t); });
+      };
+      if (i >= 1 && i <= 3) edge(i - 1, i);
+      if (i === 3) edge(3, 0);
+    }
+
+    async function openDoor(found) {
       const { x, y, w, h } = DOOR, door = part("door");
-      await wait(songStart - performance.now() + 300);
-      await gather(four, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+      const six = await Promise.all(landed);
       // What was gathered goes home ahead of the player
       const kept = part("kept");
-      fade(kept, 0, 1200);
-      tween(1300, t => kept.setAttribute("transform", `translate(${50 * t} ${250 * t}) scale(${1 - .3 * t})`));
+      fade(kept, 0, 900);
+      tween(1000, t => kept.setAttribute("transform", `translate(${50 * t} ${200 * t}) scale(${1 - .3 * t})`));
       drawLeaf(0);
-      const fill = part("leaf").firstElementChild;
-      fill.setAttribute("opacity", 0);
-      door.setAttribute("opacity", 1);
-      fade(fill, 1, 900);
-      await drawLines(part("leaf"), 1100);
-      four.forEach(s => fade(s.g, 0, 900).then(() => s.g.remove()));
+      door.setAttribute("opacity", 0);
+      await fade(door, 1, 700);
+      part("threads").innerHTML = "";
+      six.forEach(s => fade(s.g, 0, 700).then(() => s.g.remove()));
       say("A door.");
 
       // The room behind it
-      const spots = { company: [78, 362, .5], warmth: [84, 192, .31], time: [134, 194, .31] };
-      part("things").innerHTML = found.map(o => { const [a, b, s] = spots[o.group]; return `<g stroke-linecap="round" transform="translate(${a} ${b}) scale(${s})">${o.warm}</g>`; }).join("");
+      part("things").innerHTML = found.map(o => { const [a, b, s] = ROOM[o.room]; return `<g stroke-linecap="round" transform="translate(${a} ${b}) scale(${s})">${o.warm}</g>`; }).join("");
       part("frame").innerHTML = `<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#ffc56b"/>`;
       part("inside").setAttribute("opacity", 1);
-      await fade(part("spill"), .55, 900); // light round the edges first
+      await fade(part("spill"), .55, 500); // light round the edges first
       fade(part("spill"), 1, 1800);
       fade(part("path"), .22, 1800);
       if (reduce) { const l = part("leaf"); await fade(l, 0, 500); drawLeaf(1); await fade(l, 1, 400); }
-      else await tween(2100, drawLeaf);
+      else { tween(1900, drawLeaf); await wait(1300); } // the hand arrives as the door finishes opening
       say("The door opens. It is warm inside. Someone is holding out a hand.");
 
       const hand = part("hand"), star = part("handstar");
       star.setAttribute("transform", "translate(128 322)");
-      await fade(hand, 1, 900);
+      await fade(hand, 1, 800);
       hand.classList.remove("hs-off");
       hand.setAttribute("tabindex", 0);
       if (byKey) hand.focus({ preventScroll: true });
@@ -586,7 +617,7 @@ const hsGame = (() => {
       await new Promise(done => onPress(hand, () => { if (!hand.classList.contains("hs-off")) { hand.classList.add("hs-off"); done(); } }));
       if (calling) calling();
       fade(inner, 1, 150);
-      play(LAST, 4);
+      play(LAST);
     }
 
     async function lastWords() {
@@ -612,13 +643,11 @@ const hsGame = (() => {
     (async () => {
       fit();
       const found = [];
-      for (let i = 0; i < GROUPS.length; i++) {
-        const four = await chooseFour(i);
-        const obj = chooseObject(GROUPS[i]);
-        found.push(obj);
-        await makeObject(obj, four, i);
-      }
-      await openDoor(await chooseFour(3), found);
+      await starSong(
+        four => { const obj = chooseObject(found); found.push(obj); return makeObject(obj, four, found.length - 1); },
+        doorStar
+      );
+      await openDoor(found);
       await lastWords();
       if (!dead) cardComplete();
     })();
